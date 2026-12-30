@@ -1,5 +1,7 @@
+```javascript
 const mysql = require('mysql2/promise');
 const dotenv = require('dotenv');
+const fs = require('fs');
 
 dotenv.config();
 
@@ -11,6 +13,20 @@ const dbConfig = {
   multipleStatements: true,
   dateStrings: true,
 };
+
+const isTiDB = process.env.DB_SSL === 'true';
+
+if (isTiDB) {
+  dbConfig.ssl = {
+    minVersion: 'TLSv1.2',
+    rejectUnauthorized: true,
+    ...(process.env.DB_SSL_CA_PATH
+      ? {
+          ca: fs.readFileSync(process.env.DB_SSL_CA_PATH, 'utf8'),
+        }
+      : {}),
+  };
+}
 
 let pool;
 
@@ -32,3 +48,4 @@ async function getConnectionWithoutDb() {
 }
 
 module.exports = { getPool, getConnectionWithoutDb, dbConfig };
+```
