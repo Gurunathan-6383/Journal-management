@@ -1,4 +1,3 @@
-```javascript
 const mysql = require('mysql2/promise');
 const dotenv = require('dotenv');
 const fs = require('fs');
@@ -48,4 +47,3 @@ async function getConnectionWithoutDb() {
 }
 
 module.exports = { getPool, getConnectionWithoutDb, dbConfig };
-```
