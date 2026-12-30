@@ -30,7 +30,7 @@ export default function SubmissionPage({ defaultJournal }) {
     try {
       const fd = new FormData();
       fd.append('file', file);
-      const res = await api.post('/api/public-upload?type=manuscripts', fd);
+      const res = await api.post('/public-upload?type=manuscripts', fd);
       setForm((f) => ({ ...f, manuscript_path: res.data.file_path, manuscript_name: res.data.original_name }));
       notify('Manuscript uploaded');
     } catch (err) { notify(errMsg(err), 'error'); }

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import api, { fileUrl, errMsg } from '../../lib/api';
+import api, { fileUrl, errMsg, apiBaseUrl } from '../../lib/api';
 import { useApp } from '../../context/AppContext';
 import RichContent from '../../components/RichContent';
 
@@ -20,8 +20,7 @@ function stripLeadingPageHeading(html) {
 
 function downloadUrl(articleId, doc) {
   if (!doc?.id) return fileUrl(doc?.file_path || '');
-  const base = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/$/, '');
-  return `${base}/archives/articles/${articleId}/documents/${doc.id}/download`;
+  return `${apiBaseUrl}/archives/articles/${articleId}/documents/${doc.id}/download`;
 }
 
 const PAGE_HEADINGS = {

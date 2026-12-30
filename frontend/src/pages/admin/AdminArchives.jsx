@@ -224,7 +224,7 @@ export default function AdminArchives() {
     } catch (err) { notify(errMsg(err), 'error'); }
     finally { setUploadingPdf(false); setUploadingWord(false); }
   };
-  const downloadLink = (articleId, doc) => `${(import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/$/, '')}/archives/articles/${articleId}/documents/${doc.id}/download`;
+  const downloadLink = (articleId, doc) => `${apiBaseUrl}/archives/articles/${articleId}/documents/${doc.id}/download`;
   const currentPdf = articleEditing?.documents?.find((d) => d.file_type === 'pdf') || (articleEditing?.pdf_path ? { file_path: articleEditing.pdf_path, original_name: 'PDF', id: null } : null);
   const currentWord = articleEditing?.documents?.find((d) => d.file_type === 'doc' || d.file_type === 'docx') || (articleEditing?.word_path ? { file_path: articleEditing.word_path, original_name: 'Word document', id: null } : null);
 

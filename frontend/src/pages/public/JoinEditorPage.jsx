@@ -24,7 +24,7 @@ export default function JoinEditorPage({ defaultJournal }) {
     try {
       const fd = new FormData();
       fd.append('file', file);
-      const res = await api.post('/api/public-upload?type=cvs', fd);
+      const res = await api.post('/public-upload?type=cvs', fd);
       setForm((f) => ({ ...f, cv_path: res.data.file_path, cv_name: res.data.original_name }));
       notify('CV uploaded');
     } catch (err) { notify(errMsg(err), 'error'); }
