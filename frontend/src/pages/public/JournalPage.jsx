@@ -313,8 +313,8 @@ function JournalContent({ journal, section, pageTitle, pageContent, editors, art
     return (
       <div>
         {intro ? <div className="mb-3"><RichContent html={intro} /></div> : null}
-        {editors.length === 0 && <div className="text-muted">Editorial board information will be updated soon.</div>}
-        <div className="row g-3">
+        {editors.length > 0 && (
+          <div className="row g-3">
           {editors.map((e) => (
             <div key={e.id} className="col-md-6">
               <div className="card h-100" style={{border:'1px solid #e2e8f0', borderRadius:10}}>
@@ -331,7 +331,8 @@ function JournalContent({ journal, section, pageTitle, pageContent, editors, art
               </div>
             </div>
           ))}
-        </div>
+          </div>
+        )}
       </div>
     );
   }
