@@ -480,7 +480,77 @@ async function initDb() {
     await seedSampleJournal(pool);
   }
 
+  await ensurePerformanceIndexes(pool);
+
   console.log('[db] Schema initialization complete');
+}
+
+const PERFORMANCE_INDEXES = [
+  { table: 'journals', name: 'idx_journals_status_order', cols: '(`status`, `display_order`)' },
+  { table: 'volumes', name: 'idx_volumes_journal_year', cols: '(`journal_id`, `year`)' },
+  { table: 'issues', name: 'idx_issues_journal_volume', cols: '(`journal_id`, `volume_id`)' },
+  { table: 'issues', name: 'idx_issues_volume', cols: '(`volume_id`)' },
+  { table: 'articles', name: 'idx_articles_journal_issue_status', cols: '(`journal_id`, `issue_id`, `status`)' },
+  { table: 'articles', name: 'idx_articles_issue', cols: '(`issue_id`)' },
+  { table: 'article_authors', name: 'idx_article_authors_article', cols: '(`article_id`, `sort_order`)' },
+  { table: 'article_documents', name: 'idx_article_documents_article', cols: '(`article_id`)' },
+  { table: 'editorial_board', name: 'idx_editorial_board_journal_active', cols: '(`journal_id`, `is_active`, `display_order`)' },
+  { table: 'journal_menus', name: 'idx_journal_menus_journal_visible', cols: '(`journal_id`, `is_visible`, `status`, `sort_order`)' },
+  { table: 'submissions', name: 'idx_submissions_journal_status', cols: '(`journal_id`, `status`, `id`)' },
+  { table: 'contact_messages', name: 'idx_contact_messages_status', cols: '(`status`, `id`)' },
+  { table: 'editor_applications', name: 'idx_editor_applications_status', cols: '(`status`, `id`)' },
+];
+
+// Read-only inspection: reports exact-name matches, column-equivalent existing indexes
+// (e.g. FK-created indexes), and genuinely missing indexes. Never executes DDL.
+async function inspectPerformanceIndexes(pool) {
+  const tables = [...new Set(PERFORMANCE_INDEXES.map((i) => i.table))];
+  const placeholders = tables.map(() => '?').join(',');
+  const [rows] = await pool.query(
+    `SELECT table_name, index_name, GROUP_CONCAT(column_name ORDER BY seq_in_index) AS columns
+     FROM information_schema.statistics
+     WHERE table_schema = DATABASE() AND table_name IN (${placeholders})
+     GROUP BY table_name, index_name`,
+    tables
+  );
+  const byTable = {};
+  for (const r of rows) {
+    if (!byTable[r.table_name]) byTable[r.table_name] = [];
+    byTable[r.table_name].push({ name: r.index_name, columns: String(r.columns || '').toLowerCase() });
+  }
+  return PERFORMANCE_INDEXES.map((idx) => {
+    const expected = idx.cols.replace(/[()`\s]/g, '').toLowerCase();
+    const existing = byTable[idx.table] || [];
+    const byName = existing.find((e) => e.name === idx.name);
+    const equivalent = existing.find((e) => e.columns === expected);
+    return {
+      ...idx,
+      status: byName ? 'exists' : (equivalent ? `equivalent:${equivalent.name}` : 'missing'),
+    };
+  });
+}
+
+async function ensurePerformanceIndexes(pool) {
+  // Opt-in only. Default false: no CREATE INDEX (or extra startup query) in normal startup.
+  if (String(process.env.ENABLE_PERFORMANCE_INDEX_MIGRATION || 'false').toLowerCase() !== 'true') {
+    return;
+  }
+  // Explicitly enabled: inspect first, skip existing and column-equivalent indexes to prevent duplicates.
+  const plan = await inspectPerformanceIndexes(pool);
+  for (const idx of plan) {
+    if (idx.status === 'exists') continue;
+    if (idx.status.startsWith('equivalent:')) {
+      console.log(`[db] Skipped ${idx.table}.${idx.name} (equivalent index ${idx.status.slice(11)} already exists)`);
+      continue;
+    }
+    try {
+      await pool.query(`CREATE INDEX \`${idx.name}\` ON \`${idx.table}\` ${idx.cols}`);
+      console.log(`[db] Added index ${idx.name} on ${idx.table}`);
+    } catch (err) {
+      // Non-fatal: keep startup compatible on restricted/managed DBs.
+      console.warn(`[db] Index creation skipped (${idx.table}.${idx.name}): ${err.message}`);
+    }
+  }
 }
 
 function getDefaultSettings() {
@@ -681,4 +751,4 @@ async function seedSampleJournal(pool) {
   console.log('[db] Sample journal seeded (IJCTM)');
 }
 
-module.exports = { initDb, getDefaultSettings };
+module.exports = { initDb, getDefaultSettings, inspectPerformanceIndexes, PERFORMANCE_INDEXES };

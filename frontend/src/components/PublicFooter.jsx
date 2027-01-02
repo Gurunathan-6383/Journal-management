@@ -22,7 +22,7 @@ export default function PublicFooter() {
         <div className="row gy-4 gx-lg-5 align-items-start">
           <div className="col-lg-4 col-md-6">
             <Link to="/" className="d-inline-flex align-items-center gap-2 mb-3">
-              {logo ? <img src={logo} alt="Logo" style={{ maxHeight: 46, background: '#fff', padding: 3, borderRadius: 4 }} /> : <i className="bi bi-journal-text fs-2" />}
+              {logo ? <img loading="lazy" src={logo} alt="Logo" style={{ maxHeight: 46, background: '#fff', padding: 3, borderRadius: 4 }} /> : <i className="bi bi-journal-text fs-2" />}
               <span className="fw-bold fs-5 text-white">{settings?.siteName || 'S3-PRZ Publications'}</span>
             </Link>
             <p style={{ opacity: .9, lineHeight: 1.75, marginBottom: 0, maxWidth: 360 }}>{f.aboutText}</p>

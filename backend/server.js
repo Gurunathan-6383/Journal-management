@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
+const compression = require('compression');
 
 const { initDb } = require('./utils/initDb');
 const { authRequired } = require('./middleware/auth');
@@ -25,9 +26,40 @@ app.use(cors({
     return callback(null, true); // preserve compatibility
   },
 }));
+app.use(compression());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+// Lightweight API timing + safe cache policy for public GET responses.
+app.use('/api', (req, res, next) => {
+  const start = process.hrtime.bigint();
+  res.on('finish', () => {
+    const ms = Number(process.hrtime.bigint() - start) / 1e6;
+    if (ms >= 250) {
+      console.log(`[perf] ${req.method} ${req.originalUrl} -> ${res.statusCode} ${ms.toFixed(1)}ms`);
+    }
+  });
+  res.vary('Authorization');
+  if (req.method === 'GET') {
+    const hasAuth = !!req.headers.authorization;
+    const isAuthRoute = req.path.startsWith('/auth');
+    if (hasAuth || isAuthRoute) {
+      res.set('Cache-Control', 'no-store, private');
+    } else {
+      // Public read endpoints: short cache to reduce repeat fetches / Render-TiDB latency.
+      res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+    }
+  } else {
+    res.set('Cache-Control', 'no-store');
+  }
+  next();
+});
+
+app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
+  maxAge: '7d',
+  etag: true,
+  immutable: false,
+}));
 
 // Generic admin upload endpoint used by forms (query ?type=images|covers|profiles|documents|manuscripts|cvs)
 app.post('/api/upload', authRequired, (req, res) => {

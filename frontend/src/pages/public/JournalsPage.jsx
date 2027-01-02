@@ -39,7 +39,7 @@ export default function JournalsPage() {
               <div className="col-md-6 col-lg-4" key={j.id}>
                 <div className="card journal-card h-100">
                   {j.cover_image ? (
-                    <img className="card-img-top" style={{ height: 210, objectFit: 'cover' }} src={fileUrl(j.cover_image)} alt={j.full_name} />
+                    <img loading="lazy" className="card-img-top" style={{ height: 210, objectFit: 'cover' }} src={fileUrl(j.cover_image)} alt={j.full_name} />
                   ) : (
                     <div className="journal-card-cover d-flex align-items-center justify-content-center">
                       <i className="bi bi-journal-bookmark display-3 text-white opacity-50" />

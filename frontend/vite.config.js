@@ -10,4 +10,15 @@ export default defineConfig({
       '/uploads': { target: 'http://localhost:5000', changeOrigin: true },
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+          'vendor-ui': ['bootstrap', 'axios'],
+          'vendor-editor': ['react-quill', 'dompurify'],
+        },
+      },
+    },
+  },
 });

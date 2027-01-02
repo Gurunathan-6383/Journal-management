@@ -92,7 +92,7 @@ export default function HomePage() {
                   <div className="col-lg-4 col-md-6" key={j.id}>
                     <div className="journal-card d-flex flex-column">
                       {j.cover_image ? (
-                        <img src={fileUrl(j.cover_image)} alt={j.full_name} className="journal-cover" />
+                        <img loading="lazy" src={fileUrl(j.cover_image)} alt={j.full_name} className="journal-cover" />
                       ) : (
                         <div className="journal-cover-fallback">
                           <span className="abbr">{j.short_name || j.full_name.split(' ').map((w) => w[0]).join('').slice(0, 6)}</span>
@@ -178,7 +178,7 @@ export default function HomePage() {
               </div>
               <div className="col-lg-5 text-center">
                 {join.image || sec.image ? (
-                  <img src={fileUrl(sec.image || join.image)} alt="Join as Editor" className="img-fluid rounded shadow-sm" style={{ maxHeight: 320, objectFit: 'cover', width: '100%' }} />
+                  <img loading="lazy" src={fileUrl(sec.image || join.image)} alt="Join as Editor" className="img-fluid rounded shadow-sm" style={{ maxHeight: 320, objectFit: 'cover', width: '100%' }} />
                 ) : (
                   <div className="p-5 rounded" style={{ background: 'rgba(0,25,61,.06)', color: 'var(--brand-primary)' }}>
                     <i className="bi bi-people fs-1 d-block mb-3" />
@@ -236,7 +236,7 @@ export default function HomePage() {
     };
 
     const img = sec.image && sec.image_position !== 'background' && sec.image_position !== 'none'
-      ? <img src={fileUrl(sec.image)} alt={sec.label} className="img-fluid rounded" style={{ width: `${sec.image_width || 100}%`, maxHeight: 420, objectFit: 'cover' }} />
+      ? <img loading="lazy" src={fileUrl(sec.image)} alt={sec.label} className="img-fluid rounded" style={{ width: `${sec.image_width || 100}%`, maxHeight: 420, objectFit: 'cover' }} />
       : null;
 
     return (

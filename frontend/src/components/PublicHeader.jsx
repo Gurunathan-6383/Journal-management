@@ -38,7 +38,7 @@ export default function PublicHeader() {
       <nav className="navbar navbar-expand-lg main-nav py-2">
         <div className="container">
           <Link className="navbar-brand d-flex align-items-center gap-2" to="/" onClick={() => setExpanded(false)}>
-            {logo ? <img src={logo} alt={settings?.siteName || 'Logo'} /> : (
+            {logo ? <img loading="lazy" src={logo} alt={settings?.siteName || 'Logo'} /> : (
               <span className="fw-bold d-flex align-items-center gap-2" style={{ color: 'var(--brand-primary)' }}>
                 <i className="bi bi-journal-text fs-3" /> {settings?.siteName || 'S3-PRZ Publications'}
               </span>

@@ -204,7 +204,17 @@ router.delete('/issues/:id', authRequired, async (req, res) => {
 });
 
 // ---------------- ARTICLES ----------------
-async function getArticlesWithAuthors(pool, where = '', params = []) {
+async function getArticlesWithAuthors(pool, where = '', params = [], { limit, offset } = {}) {
+  let paging = '';
+  const pagingParams = [];
+  if (Number.isFinite(limit) && limit > 0) {
+    paging = ' LIMIT ?';
+    pagingParams.push(limit);
+    if (Number.isFinite(offset) && offset >= 0) {
+      paging += ' OFFSET ?';
+      pagingParams.push(offset);
+    }
+  }
   const [articles] = await pool.query(
     `SELECT a.*, v.volume_number, v.year AS volume_year, i.issue_number, i.title AS issue_title, j.short_name AS journal_short_name, j.slug AS journal_slug
      FROM articles a
@@ -212,8 +222,8 @@ async function getArticlesWithAuthors(pool, where = '', params = []) {
      LEFT JOIN issues i ON i.id = a.issue_id
      LEFT JOIN journals j ON j.id = a.journal_id
      ${where}
-     ORDER BY a.display_order ASC, a.id DESC`,
-    params
+     ORDER BY a.display_order ASC, a.id DESC${paging}`,
+    [...params, ...pagingParams]
   );
   if (articles.length === 0) return articles;
   const ids = articles.map(a => a.id);
@@ -254,7 +264,13 @@ router.get('/articles', async (req, res) => {
     if (req.query.issue_id) { conditions.push('a.issue_id = ?'); params.push(toInt(req.query.issue_id)); }
     if (req.query.all !== '1') conditions.push("a.status = 'published'");
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-    const articles = await getArticlesWithAuthors(pool, where, params);
+
+    // Optional backward-compatible pagination (?limit=&offset=). Default remains full result for existing clients.
+    const hasLimit = req.query.limit !== undefined && req.query.limit !== '';
+    const limit = hasLimit ? Math.min(Math.max(toInt(req.query.limit, 50), 1), 200) : undefined;
+    const offset = hasLimit ? Math.max(toInt(req.query.offset, 0), 0) : undefined;
+
+    const articles = await getArticlesWithAuthors(pool, where, params, { limit, offset });
     res.json(articles);
   } catch (err) {
     console.error('Get articles error:', err);

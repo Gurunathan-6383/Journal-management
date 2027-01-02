@@ -74,6 +74,7 @@ export default function JournalPage() {
   const [menus, setMenus] = useState([]);
   const [editors, setEditors] = useState([]);
   const [articles, setArticles] = useState([]);
+  const [articlesLoading, setArticlesLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [openGroups, setOpenGroups] = useState({});
@@ -87,22 +88,39 @@ export default function JournalPage() {
         if (!alive) return;
         const j = r.data;
         setJournal(j);
-        const [pRes, mRes, eRes, aRes] = await Promise.all([
+        setEditors([]);
+        setArticles([]);
+        const [pRes, mRes] = await Promise.all([
           api.get('/pages', { params: { journal_id: j.id } }).catch(() => ({ data: [] })),
           api.get('/menus', { params: { journal_id: j.id, sidebar: 1 } }).catch(() => ({ data: [] })),
-          api.get('/editorial-board', { params: { journal_id: j.id } }).catch(() => ({ data: [] })),
-          api.get('/archives/articles', { params: { journal_id: j.id } }).catch(() => ({ data: [] })),
         ]);
         if (!alive) return;
         setPages(pRes.data || []);
         setMenus(mRes.data || []);
-        setEditors(eRes.data || []);
-        setArticles(aRes.data || []);
       })
       .catch((e) => { if (alive) setError(errMsg(e, 'Journal not found')); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [slug]);
+
+  // Load heavier journal datasets only for the sections that actually use them.
+  useEffect(() => {
+    if (!journal?.id) return;
+    let alive = true;
+    if (section === 'editorial-board') {
+      api.get('/editorial-board', { params: { journal_id: journal.id } })
+        .then((r) => { if (alive) setEditors(r.data || []); })
+        .catch(() => { if (alive) setEditors([]); });
+    }
+    if (section === 'archives') {
+      setArticlesLoading(true);
+      api.get('/archives/articles', { params: { journal_id: journal.id } })
+        .then((r) => { if (alive) setArticles(r.data || []); })
+        .catch(() => { if (alive) setArticles([]); })
+        .finally(() => { if (alive) setArticlesLoading(false); });
+    }
+    return () => { alive = false; };
+  }, [journal?.id, section]);
 
   const pageByKey = useMemo(() => Object.fromEntries(pages.map((p) => [p.page_key, p])), [pages]);
   const menuTree = useMemo(() => {
@@ -178,7 +196,7 @@ export default function JournalPage() {
       <header className="j-navbar">
         <div className="container py-2 d-flex align-items-center justify-content-between gap-3">
           <button type="button" className="j-brand btn btn-link p-0 text-start" onClick={() => go('home')} style={{ textDecoration: 'none' }}>
-            {logo ? <img src={logo} alt={journal.short_name || journal.full_name} /> : <div style={{width:52,height:52,borderRadius:8,background:'var(--navy-900)',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:800}}>{(journal.short_name || 'J').slice(0,2).toUpperCase()}</div>}
+            {logo ? <img loading="lazy" src={logo} alt={journal.short_name || journal.full_name} /> : <div style={{width:52,height:52,borderRadius:8,background:'var(--navy-900)',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:800}}>{(journal.short_name || 'J').slice(0,2).toUpperCase()}</div>}
             <span className="j-brand-text">
               <span className="j-brand-short">{journal.short_name || 'Journal'}</span>
               <span className="j-brand-full">{journal.full_name}</span>
@@ -206,7 +224,7 @@ export default function JournalPage() {
             <div className="row g-4 align-items-center">
               <div className="col-lg-4">
                 <div className="j-cover-card">
-                  {cover ? <img src={cover} alt={`${journal.full_name} cover`} /> : (
+                  {cover ? <img loading="lazy" src={cover} alt={`${journal.full_name} cover`} /> : (
                     <div className="j-cover-fallback">
                       <div style={{fontSize:'2rem', fontWeight:800, marginBottom:'.5rem'}}>{(journal.short_name || 'J').slice(0,4).toUpperCase()}</div>
                       <div style={{fontSize:'.82rem', opacity:.9, textAlign:'center'}}>{journal.full_name}</div>
@@ -251,6 +269,7 @@ export default function JournalPage() {
                   pageContent={pageContent}
                   editors={editors}
                   articles={articles}
+                  articlesLoading={articlesLoading}
                   menus={menus}
                   go={go}
                   notify={notify}
@@ -306,7 +325,7 @@ export default function JournalPage() {
   );
 }
 
-function JournalContent({ journal, section, pageTitle, pageContent, editors, articles, menus, go, notify }) {
+function JournalContent({ journal, section, pageTitle, pageContent, editors, articles, articlesLoading, menus, go, notify }) {
   const heading = resolvePageHeading(section, pageTitle);
   if (section === 'editorial-board') {
     const intro = stripLeadingPageHeading(pageContent || '');
@@ -319,7 +338,7 @@ function JournalContent({ journal, section, pageTitle, pageContent, editors, art
             <div key={e.id} className="col-md-6">
               <div className="card h-100" style={{border:'1px solid #e2e8f0', borderRadius:10}}>
                 <div className="card-body d-flex gap-3">
-                  {e.photo_url ? <img src={fileUrl(e.photo_url)} alt={e.full_name} style={{width:64,height:64,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0'}} /> : <div style={{width:64,height:64,borderRadius:10,background:'#eaf1f8',color:'#0b1f3a',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:700}}>{(e.full_name||'E').slice(0,1)}</div>}
+                  {e.photo_url ? <img loading="lazy" src={fileUrl(e.photo_url)} alt={e.full_name} style={{width:64,height:64,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0'}} /> : <div style={{width:64,height:64,borderRadius:10,background:'#eaf1f8',color:'#0b1f3a',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:700}}>{(e.full_name||'E').slice(0,1)}</div>}
                   <div>
                     <div className="fw-bold" style={{color:'#0b1f3a'}}>{e.full_name}</div>
                     <div className="small text-muted">{e.role || e.designation || 'Editorial Board Member'}</div>
@@ -338,7 +357,7 @@ function JournalContent({ journal, section, pageTitle, pageContent, editors, art
   }
 
   if (section === 'archives') {
-    return <JournalArchives journal={journal} articles={articles} pageContent={pageContent} />;
+    return <JournalArchives journal={journal} articles={articles} loading={articlesLoading} pageContent={pageContent} />;
   }
 
   if (section === 'submit-article') {
@@ -420,7 +439,7 @@ function JournalContent({ journal, section, pageTitle, pageContent, editors, art
   );
 }
 
-function JournalArchives({ journal, articles, pageContent = '' }) {
+function JournalArchives({ journal, articles, loading = false, pageContent = '' }) {
   const [openArticle, setOpenArticle] = useState(null);
   const published = (articles || []).filter((a) => a.status === 'published' || !a.status);
   const groups = {};
@@ -483,7 +502,8 @@ function JournalArchives({ journal, articles, pageContent = '' }) {
   return (
     <div>
       {archivesIntro ? <div className="mb-3"><RichContent html={archivesIntro} /></div> : null}
-      {groupKeys.length === 0 && <div className="text-muted">No published articles are available yet.</div>}
+      {loading && <div className="text-muted">Loading articles...</div>}
+      {!loading && groupKeys.length === 0 && <div className="text-muted">No published articles are available yet.</div>}
       {groupKeys.map((k) => (
         <div key={k} className="mb-4">
           <h6 className="fw-bold" style={{color:'var(--navy-900)'}}>{k}</h6>

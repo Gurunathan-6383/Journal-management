@@ -73,7 +73,7 @@ export default function JournalArchives({ journal }) {
               setIssueId(issues.find((i) => i.volume_id === v.id)?.id || null);
             }}>
               <div className="d-flex gap-3 align-items-start">
-                {v.cover_image && <img src={fileUrl(v.cover_image)} alt="Volume cover" style={{ width: 68, height: 92, objectFit: 'cover', borderRadius: 4 }} />}
+                {v.cover_image && <img loading="lazy" src={fileUrl(v.cover_image)} alt="Volume cover" style={{ width: 68, height: 92, objectFit: 'cover', borderRadius: 4 }} />}
                 <div>
                   <span className="badge bg-light text-dark border mb-1">Volume {v.volume_number}</span>
                   <h6 className="fw-bold mb-1">{v.title || `Volume ${v.volume_number} (${v.year})`}</h6>
@@ -95,7 +95,7 @@ export default function JournalArchives({ journal }) {
               <div className="col-md-6" key={i.id}>
                 <div className={`issue-card h-100 ${issueId === i.id ? 'border-primary' : ''}`} style={{ cursor: 'pointer', borderColor: issueId === i.id ? 'var(--brand-primary)' : '' }} onClick={() => setIssueId(i.id)}>
                   <div className="d-flex gap-3">
-                    {i.cover_image && <img src={fileUrl(i.cover_image)} alt="Issue cover" style={{ width: 58, height: 78, objectFit: 'cover', borderRadius: 4 }} />}
+                    {i.cover_image && <img loading="lazy" src={fileUrl(i.cover_image)} alt="Issue cover" style={{ width: 58, height: 78, objectFit: 'cover', borderRadius: 4 }} />}
                     <div>
                       <div className="d-flex gap-2 align-items-center mb-1">
                         <span className="badge" style={{ background: 'var(--brand-primary)' }}>Issue {i.issue_number}</span>
